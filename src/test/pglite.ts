@@ -1,8 +1,12 @@
+import { resolve } from 'node:path';
+
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { afterAll, beforeAll } from 'vitest';
 
 import { user } from '@/lib/db/auth-schema';
+
+const MIGRATIONS_FOLDER = resolve(import.meta.dirname, '../../drizzle');
 
 export type TestDatabase = ReturnType<typeof drizzle>;
 
@@ -13,7 +17,7 @@ export function createTestDatabase(): { db: TestDatabase } {
 }
 
 export function setupTestDatabase(db: TestDatabase) {
-  beforeAll(() => migrate(db, { migrationsFolder: 'drizzle' }));
+  beforeAll(() => migrate(db, { migrationsFolder: MIGRATIONS_FOLDER }));
   afterAll(() => db.$client.close());
 }
 

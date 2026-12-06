@@ -4,12 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { signOut, openLogin } = vi.hoisted(() => ({
-  signOut:
-    vi.fn<
-      (options?: {
-        fetchOptions?: { signal?: AbortSignal };
-      }) => Promise<{ error?: { message?: string } | null }>
-    >(),
+  signOut: vi.fn(),
   openLogin: vi.fn(),
 }));
 
@@ -23,13 +18,16 @@ vi.mock('@/features/auth/open-login', () => ({
 
 import { SignOutButton } from '@/features/auth/SignOutButton';
 
+const FALLBACK_ERROR =
+  "Couldn't sign out. Check your connection, then try again.";
+
 beforeEach(() => {
   signOut.mockReset().mockResolvedValue({ error: null });
   openLogin.mockReset();
 });
 
 describe('SignOutButton', () => {
-  it('signs out with an abort signal, disables while pending, and opens login on success', async () => {
+  it('signs out with an abort signal, ignores repeat clicks while pending, and opens login on success', async () => {
     let resolveSignOut!: (value: { error: null }) => void;
     signOut.mockReturnValue(
       new Promise((resolve) => {
@@ -46,10 +44,9 @@ describe('SignOutButton', () => {
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute('aria-busy', 'true');
     expect(button).toHaveTextContent('Signing out...');
-    expect(signOut).toHaveBeenCalledOnce();
-    expect(signOut.mock.calls[0]?.[0]?.fetchOptions?.signal).toBeInstanceOf(
-      AbortSignal,
-    );
+    expect(signOut).toHaveBeenCalledExactlyOnceWith({
+      fetchOptions: { signal: expect.any(AbortSignal) },
+    });
     expect(openLogin).not.toHaveBeenCalled();
 
     resolveSignOut({ error: null });
@@ -58,8 +55,49 @@ describe('SignOutButton', () => {
     expect(button).toBeDisabled();
   });
 
-  it('re-enables the button and renders an alert when sign-out returns an error', async () => {
-    signOut.mockResolvedValue({ error: { message: 'Session service down' } });
+  it.each([
+    [
+      'server error message',
+      () =>
+        signOut.mockResolvedValue({
+          error: { message: 'Session service down' },
+        }),
+      'Session service down',
+    ],
+    [
+      'empty error message fallback',
+      () => signOut.mockResolvedValue({ error: { message: '' } }),
+      FALLBACK_ERROR,
+    ],
+    [
+      'network error fallback',
+      () => signOut.mockRejectedValue(new Error('Network offline')),
+      FALLBACK_ERROR,
+    ],
+  ])(
+    're-enables the button and renders an alert on failure (%s)',
+    async (_, arrangeFailure, expectedMessage) => {
+      arrangeFailure();
+
+      render(<SignOutButton />);
+
+      const button = screen.getByRole('button', { name: 'Sign out' });
+      fireEvent.click(button);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        expectedMessage,
+      );
+      expect(button).toBeEnabled();
+      expect(button).toHaveAttribute('aria-busy', 'false');
+      expect(button).toHaveTextContent('Sign out');
+      expect(openLogin).not.toHaveBeenCalled();
+    },
+  );
+
+  it('clears the alert and allows retrying after a failed sign-out', async () => {
+    signOut
+      .mockResolvedValueOnce({ error: { message: 'Session service down' } })
+      .mockResolvedValueOnce({ error: null });
 
     render(<SignOutButton />);
 
@@ -69,23 +107,11 @@ describe('SignOutButton', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Session service down',
     );
-    expect(button).toBeEnabled();
-    expect(button).toHaveTextContent('Sign out');
-    expect(openLogin).not.toHaveBeenCalled();
-  });
 
-  it('re-enables the button and renders a fallback alert when sign-out rejects', async () => {
-    signOut.mockRejectedValue(new Error('Network offline'));
-
-    render(<SignOutButton />);
-
-    const button = screen.getByRole('button', { name: 'Sign out' });
     fireEvent.click(button);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      "Couldn't sign out. Check your connection, then try again.",
-    );
-    expect(button).toBeEnabled();
-    expect(openLogin).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await waitFor(() => expect(openLogin).toHaveBeenCalledOnce());
+    expect(signOut).toHaveBeenCalledTimes(2);
   });
 });

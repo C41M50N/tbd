@@ -47,6 +47,8 @@ describe('Drizzle migrations on PGlite', () => {
         name: 'Duplicate',
         email: 'me@example.com',
       }),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({
+      cause: { code: '23505', constraint: 'user_email_unique' },
+    });
   });
 });
