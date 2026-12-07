@@ -22,7 +22,7 @@ bun add -d railway
 Create `.railway/railway.ts` and replace the project name, GitHub repository, region, and production domain with your own values:
 
 ```ts
-import { defineRailway, github, postgres, preserve, project, service, volume } from 'railway/iac';
+import { defineRailway, github, postgres, preserve, project, service } from 'railway/iac';
 
 // One file describes both environments:
 //   development: only the Postgres database used by local dev (`bun run dev`).
@@ -40,10 +40,9 @@ export default defineRailway((ctx) => {
     const db = postgres('Postgres', { region: REGION });
     // Local dev connects through the public TCP proxy.
     db.networking = { privateNetworkEndpoint: 'postgres', tcpProxies: { '5432': {} } };
-    const dbVolume = volume('postgres-volume', { region: REGION, sizeMB: 5000 });
 
     return project('MyApp', {
-      resources: [db, dbVolume],
+      resources: [db],
     });
   }
 
@@ -155,16 +154,23 @@ Railway IaC does not manage everything automatically:
 
 ## 7. Postgres major-version pins and upgrades
 
-The SDK's `postgres()` helper defaults to the SDK's current major version (for example, Postgres 18). If a database was originally created on an older major version (such as Postgres 17), pin its image explicitly:
+The SDK's `postgres()` helper defaults to the SDK's current major version (for example, Postgres 18). If a database was originally created on an older major version (such as Postgres 17), pin its image explicitly with `database()` instead of `postgres()`:
 
 ```ts
+import { database } from 'railway/iac';
+
 const POSTGRES_17_IMAGE = 'ghcr.io/railwayapp-templates/postgres-ssl:17';
 
-const db = postgres('Postgres', { region: REGION, image: POSTGRES_17_IMAGE });
+const db = database('Postgres', 'postgres', {
+  image: POSTGRES_17_IMAGE,
+  output: 'DATABASE_URL',
+  defaultMountPath: '/var/lib/postgresql/data',
+  region: REGION,
+});
 ```
 
-Removing or bumping that pin before upgrading the data directory would swap the container image underneath files the newer Postgres major version cannot read. To upgrade:
+Switching back to `postgres()` (or bumping the image tag) before upgrading the data directory would swap the container image underneath files the newer Postgres major version cannot read. To upgrade:
 
 1. Run Railway's in-place upgrade in the dashboard (**Database → Config → Major Version Upgrade**).
-2. Update or drop the `image` pin in `.railway/railway.ts` to match the upgraded major version.
+2. Switch back to `postgres('Postgres', { region: REGION })` (or update the pinned image) in `.railway/railway.ts` to match the upgraded major version.
 3. Run `railway config plan` and confirm it reports "up to date".
