@@ -108,14 +108,20 @@ jobs:
           # have applied main's tip before this branch merges.
           if [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
             if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
-              base="$BEFORE_SHA"
-              # After a force push, the previous main is on no branch, so the
-              # checkout lacks it. Comparing with anything else could miss a
-              # removed or edited migration, so fail instead of guessing.
-              if ! git cat-file -e "${base}^{commit}" 2>/dev/null &&
-                ! git fetch --no-tags --quiet origin "$base"; then
-                echo "::error title=Previous main unavailable::Couldn't fetch ${base}, the commit main pointed to before this push, so migrations can't be compared with what production ran."
-                exit 1
+              if [[ "$BEFORE_SHA" =~ ^0+$ ]]; then
+                # First push creating main: nothing has been applied yet, so
+                # compare against the empty tree to validate the initial files.
+                base="$(git hash-object -t tree /dev/null)"
+              else
+                base="$BEFORE_SHA"
+                # After a force push, the previous main is on no branch, so the
+                # checkout lacks it. Comparing with anything else could miss a
+                # removed or edited migration, so fail instead of guessing.
+                if ! git cat-file -e "${base}^{commit}" 2>/dev/null &&
+                  ! git fetch --no-tags --quiet origin "$base"; then
+                  echo "::error title=Previous main unavailable::Couldn't fetch ${base}, the commit main pointed to before this push, so migrations can't be compared with what production ran."
+                  exit 1
+                fi
               fi
             else
               # A manual run re-checks main as deployed.

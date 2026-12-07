@@ -47,6 +47,20 @@ describe('checkJournal', () => {
 });
 
 describe('findRiskyStatements', () => {
+  it('flags destructive and rename statements even on newly created tables', () => {
+    const sql = [
+      'CREATE TABLE "post" ("id" text PRIMARY KEY NOT NULL);',
+      'ALTER TABLE "post" DROP COLUMN "draft";--> statement-breakpoint',
+      'DELETE FROM "session";--> statement-breakpoint',
+      'ALTER TABLE "user" RENAME COLUMN "name" TO "full_name";',
+    ].join('\n');
+
+    const findings = findRiskyStatements('drizzle/0002_x.sql', sql);
+
+    expect(findings.map((finding) => finding.line)).toEqual([2, 3, 4]);
+    expect(findings.every((finding) => finding.severity === 'warning')).toBe(true);
+  });
+
   it('flags data-dependent constraints only on tables that already exist', () => {
     const sql = [
       'CREATE TABLE "post" (',

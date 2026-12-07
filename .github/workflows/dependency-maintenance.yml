@@ -268,9 +268,11 @@ jobs:
             [View the workflow run](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
 
       # Pushes made with GITHUB_TOKEN don't trigger workflows, so CI wouldn't
-      # report on the PR. workflow_dispatch is the documented exception.
+      # report on the PR. workflow_dispatch is the documented exception. Checking
+      # pull-request-number also recovers CI on retries when the PR already exists
+      # and create-pull-request reports operation "none".
       - name: Run CI on the dependency branch
-        if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
+        if: steps.pr.outputs.pull-request-number != ''
         run: gh workflow run ci.yml --ref automation/dependency-maintenance
         env:
           GH_TOKEN: ${{ github.token }}
