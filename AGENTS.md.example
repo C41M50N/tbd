@@ -13,16 +13,28 @@ create. Mention the current scope and any important quality bar.]
 - [Name all paths or representations that must remain consistent.]
 - [Call out an invalid state, dependency direction, or ownership rule.]
 
+Follow [`docs/feature-architecture.md`](docs/feature-architecture.md) when adding or reorganizing feature code.
+
 ## Database migrations
 
 Do not run `bun run db:generate` unless explicitly asked. Schema changes are
 reviewed before a migration is authored, and the generated SQL under `drizzle/`
 is committed with the change that needs it.
 
+After generating a migration, review the generated SQL for destructive
+statements (such as `DROP`, `TRUNCATE`, column type rewrites, or `NOT NULL`
+changes on populated tables) before migrating, and verify snapshots and the
+journal with `bun run db:check`.
+
+## CI and pull requests
+
+- GitHub Actions checks every push; see [`docs/ci.md`](docs/ci.md) before changing a workflow or adding a `@required` environment variable.
+- Follow [`.agents/skills/pr/SKILL.md`](.agents/skills/pr/SKILL.md) when writing or updating pull request descriptions.
+
 ## Verification
 
-Run these exact commands before considering a change complete:
+Run these commands before considering a change complete:
 
-- `[typecheck command]`
-- `[test command]`
-- `[format/lint command]`
+- Format, lint, typecheck, and unit tests: `bun run check` (single test file: `bunx vitest run <path>`)
+- Production build (run before opening a PR; catches SSR and env issues `tsc` misses): `bun run build`
+- Drizzle snapshots and journal (after any schema or migration change): `bun run db:check`
