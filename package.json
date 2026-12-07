@@ -15,6 +15,7 @@
     "check": "bun run fmt:check && bun run lint && bun run typecheck && bun run test",
     "preview": "vite preview",
     "test": "vitest run",
+    "db:check": "varlock run -- drizzle-kit check",
     "db:generate": "varlock run -- drizzle-kit generate",
     "db:migrate": "varlock run -- drizzle-kit migrate",
     "db:push": "varlock run -- drizzle-kit push",

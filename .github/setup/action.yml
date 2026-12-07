@@ -1,0 +1,37 @@
+name: Setup and install
+description: Install Node, Bun, and dependencies, and set placeholder config for CI
+
+runs:
+  using: composite
+  steps:
+    # Vitest, Vite, and drizzle-kit run under Node through their bin shebangs.
+    - name: Set up Node
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: 24
+
+    - name: Set up Bun
+      uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version: '1.4.4'
+
+    # No dependency cache: on measured runs, restoring it took longer than a
+    # cold install from the registry.
+    - name: Install dependencies
+      shell: bash
+      run: bun install --frozen-lockfile
+
+    # .env.schema marks these @required, and varlock refuses to load without
+    # them, so tests, the build, and drizzle-kit all need values. None of these
+    # is a real credential. DATABASE_URL matches the Postgres service in the
+    # migrations job; everything else that would use it is mocked.
+    - name: Set placeholder config
+      shell: bash
+      run: |
+        {
+          echo "DATABASE_URL=postgres://tbd:tbd@localhost:5432/tbd_ci"
+          echo "BETTER_AUTH_SECRET=ci-placeholder-secret-not-used-for-anything"
+          echo "BETTER_AUTH_URL=http://localhost:3000"
+          echo "GOOGLE_CLIENT_ID=ci-placeholder"
+          echo "GOOGLE_CLIENT_SECRET=ci-placeholder"
+        } >>"$GITHUB_ENV"

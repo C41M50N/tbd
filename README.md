@@ -19,6 +19,7 @@ A practical starter for building a TanStack Start app with authentication, datab
 - Portless local HTTPS URLs for dev (`https://tbd.localhost`)
 - Oxlint for linting
 - Oxfmt for formatting
+- GitHub Actions CI, Drizzle migration safety checks, and dependency maintenance (see [`docs/ci.md`](docs/ci.md))
 - Protected routes + login flow
 
 ## Quick start
@@ -61,6 +62,7 @@ GOOGLE_CLIENT_SECRET=
 The schema entry point is `src/lib/db/schema.ts`.
 
 ```bash
+bun run db:check
 bun run db:generate
 bun run db:migrate
 bun run db:push
@@ -78,6 +80,7 @@ bun run db:studio
 - Format: `bun run fmt`
 - Format (check only): `bun run fmt:check`
 - Tests: `bun run test`
+- Check Drizzle snapshots and journal: `bun run db:check`
 - Generate Drizzle migrations: `bun run db:generate`
 - Run Drizzle migrations: `bun run db:migrate`
 - Push schema changes: `bun run db:push`
@@ -131,6 +134,8 @@ Then review with `railway config plan` and apply.
 - `src/router.tsx`: router setup, including TanStack Query SSR integration
 - `src/routes`: file-based routes (including protected routes)
 - `src/styles.css`: Tailwind setup
+- `scripts`: CI migration safety check script and unit tests
+- `docs/ci.md`: CI workflows, migration checks, and dependency maintenance
 - `docs/tech-stack`: stack notes and conventions
 - `docs/recipes`: worked examples that can be copied into the starter when needed
 
