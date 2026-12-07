@@ -5,7 +5,10 @@
     "correctness": "error"
   },
   "ignorePatterns": ["tsconfig.json", "src/routeTree.gen.ts", "drizzle/meta/**"],
-  "rules": {},
+  "rules": {
+    // Only applies under React Compiler, which this starter does not use.
+    "react/incompatible-library": "off"
+  },
   "env": {
     "builtin": true
   }

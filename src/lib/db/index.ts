@@ -5,3 +5,6 @@ export const db = drizzle(ENV.DATABASE_URL);
 
 /** The transaction handle passed to a `db.transaction` callback. */
 export type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Either the top-level `db` client or a transaction handle, for reusable database helpers. */
+export type DbExecutor = typeof db | DbTransaction;
