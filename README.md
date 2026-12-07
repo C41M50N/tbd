@@ -124,7 +124,7 @@ CLI installed:
 > `/api/health`, restart on failure, and add every variable from `.env.schema` as a
 > service variable.
 
-Then review with `railway config plan` and apply.
+Then review with `railway config plan` and apply. See [`docs/recipes/railway.md`](docs/recipes/railway.md) for a worked `.railway/railway.ts` setup, Varlock/`Dockerfile` rules, custom domains, and Postgres upgrade guidance.
 
 ## Project structure
 
@@ -136,9 +136,11 @@ Then review with `railway config plan` and apply.
 - `src/routes`: file-based routes (including protected routes)
 - `src/styles.css`: Tailwind setup
 - `scripts`: CI migration safety check script and unit tests
+- `.agents/skills/pr`: pull request body skill (symlinked at `.claude/skills/pr` for Claude Code)
+- `docs/feature-architecture.md`: vertical-slice feature layout, domain ownership, and route/provider conventions
 - `docs/ci.md`: CI workflows, migration checks, and dependency maintenance
 - `docs/tech-stack`: stack notes and conventions
-- `docs/recipes`: worked examples that can be copied into the starter when needed
+- `docs/recipes`: worked examples that can be copied into the starter when needed (`notes.md`, `railway.md`, `invite-only-signup.md`, `qa-accounts.md`)
 
 ## Next steps
 

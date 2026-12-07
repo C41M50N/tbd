@@ -22,6 +22,7 @@ __unconfig*
 todos.json
 
 # Local tooling, docs, and artifacts the image never uses
+.agents
 .claude
 .githooks
 .idea
