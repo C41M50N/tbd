@@ -32,7 +32,9 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'TanStack Start Starter',
+        title: import.meta.env.DEV
+          ? 'TanStack Start Starter (DEV)'
+          : 'TanStack Start Starter',
       },
     ],
     links: [
@@ -40,6 +42,17 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         rel: 'stylesheet',
         href: appCss,
       },
+      import.meta.env.DEV
+        ? {
+            rel: 'icon',
+            type: 'image/svg+xml',
+            href: '/favicon-dev.svg',
+          }
+        : {
+            rel: 'icon',
+            type: 'image/x-icon',
+            href: '/favicon.ico',
+          },
     ],
   }),
   notFoundComponent: NotFound,

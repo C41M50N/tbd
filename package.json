@@ -7,6 +7,7 @@
     "dev": "portless tbd vite dev",
     "build": "vite build",
     "start": "varlock run -- srvx serve --prod --dir . --static dist/client --entry dist/server/server.js",
+    "start:local": "portless tbd bun run start",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "fmt": "oxfmt",

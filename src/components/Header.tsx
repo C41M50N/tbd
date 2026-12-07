@@ -11,12 +11,20 @@ export function Header() {
   return (
     <header className="border-b border-black/10 bg-white/80 backdrop-blur">
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-4">
-        <Link
-          to="/"
-          className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-700"
-        >
-          TanStack Start
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            to="/"
+            className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-700"
+          >
+            TanStack Start
+          </Link>
+          {/* Matches the Xcode-blue (#147EFB) dev favicon so local tabs aren't mistaken for production. */}
+          {import.meta.env.DEV ? (
+            <span className="inline-flex h-4 items-center bg-[#147EFB] px-1.5 text-[10px] font-semibold uppercase tracking-wider text-white">
+              DEV
+            </span>
+          ) : null}
+        </div>
         <nav className="flex items-center gap-4 text-sm font-medium text-slate-600">
           {navItems.map((item) => (
             <Link

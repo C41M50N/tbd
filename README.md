@@ -75,6 +75,7 @@ bun run db:studio
 - All checks (format, lint, typecheck, test): `bun run check`
 - Production build: `bun run build`
 - Production server: `bun run start`
+- Local production server (via `portless` at `https://tbd.localhost`): `bun run start:local`
 - Lint: `bun run lint`
 - Lint with fixes: `bun run lint:fix`
 - Format: `bun run fmt`
