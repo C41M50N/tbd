@@ -20,7 +20,7 @@ export function Header() {
           </Link>
           {/* Matches the Xcode-blue (#147EFB) dev favicon so local tabs aren't mistaken for production. */}
           {import.meta.env.DEV ? (
-            <span className="inline-flex items-center rounded-full bg-[#147EFB] px-2 py-0.5 text-[10px] font-semibold uppercase leading-4 tracking-wider text-white">
+            <span className="inline-flex h-4 items-center bg-[#147EFB] px-1.5 text-[10px] font-semibold uppercase tracking-wider text-white">
               DEV
             </span>
           ) : null}
