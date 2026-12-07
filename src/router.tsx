@@ -2,6 +2,8 @@ import { QueryClient } from '@tanstack/react-query';
 import { createRouter as createTanStackRouter } from '@tanstack/react-router';
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query';
 
+import { installBfcacheReloadGuard } from '@/features/auth/open-login';
+
 import { routeTree } from './routeTree.gen';
 
 export function getRouter() {
@@ -21,6 +23,10 @@ export function getRouter() {
     router,
     queryClient,
   });
+
+  if (typeof window !== 'undefined') {
+    installBfcacheReloadGuard();
+  }
 
   return router;
 }

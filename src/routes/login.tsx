@@ -3,16 +3,22 @@ import { useState } from 'react';
 
 import { authClient } from '@/features/auth/client';
 import { GoogleSignInButton } from '@/features/auth/GoogleSignInButton';
-import { getSafeRedirect } from '@/features/auth/safe-redirect';
+import {
+  DEFAULT_REDIRECT,
+  getSafeRedirect,
+} from '@/features/auth/safe-redirect';
 import { getSession } from '@/features/auth/session';
 
 type LoginSearch = {
   redirect?: string;
+  /** Set by Better Auth when the OAuth callback fails. */
+  error?: string;
 };
 
 export const Route = createFileRoute('/login')({
   validateSearch: (search): LoginSearch => ({
     redirect: typeof search.redirect === 'string' ? search.redirect : undefined,
+    error: typeof search.error === 'string' ? search.error : undefined,
   }),
   beforeLoad: async ({ search }) => {
     const session = await getSession();
@@ -36,14 +42,29 @@ function Login() {
     setErrorMessage(null);
 
     const callbackURL = getSafeRedirect(search.redirect);
-    const { error } = await authClient.signIn.social({
-      provider: 'google',
-      callbackURL,
-    });
+    // Failures after Google redirects back land here with `?error=`, keeping
+    // the original destination for the retry.
+    const errorCallbackURL =
+      callbackURL === DEFAULT_REDIRECT
+        ? '/login'
+        : `/login?${new URLSearchParams({ redirect: callbackURL })}`;
 
-    if (error) {
+    // On success the browser leaves for Google, so the button stays pending.
+    // Every failure path has to release it.
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: 'google',
+        callbackURL,
+        errorCallbackURL,
+      });
+
+      if (error) {
+        setIsPending(false);
+        setErrorMessage(error.message || 'Unable to sign in right now.');
+      }
+    } catch {
       setIsPending(false);
-      setErrorMessage(error.message || 'Unable to sign in right now.');
+      setErrorMessage('Unable to sign in right now.');
     }
   };
 
@@ -66,9 +87,27 @@ function Login() {
           className="w-full"
         />
         {errorMessage ? (
-          <p className="mt-4 text-sm text-red-600">{errorMessage}</p>
+          <p role="alert" className="mt-4 text-sm text-red-600">
+            {errorMessage}
+          </p>
+        ) : null}
+        {!errorMessage && !isPending ? (
+          <CallbackErrorNotice error={search.error} />
         ) : null}
       </section>
     </main>
+  );
+}
+
+/** Explains why the OAuth provider sent the user back here instead of signing them in. */
+function CallbackErrorNotice({ error }: { error: string | undefined }) {
+  if (!error) {
+    return null;
+  }
+
+  return (
+    <p role="alert" className="mt-4 text-sm text-red-600">
+      Sign-in didn&apos;t finish. Please try again.
+    </p>
   );
 }

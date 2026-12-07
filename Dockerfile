@@ -9,15 +9,21 @@ COPY . .
 
 ENV NODE_ENV=production
 
-# Varlock validates these values while Vite builds the application. Declaring
-# them as build arguments lets any Docker provider pass its environment through.
-ARG DATABASE_URL
-ARG BETTER_AUTH_SECRET
+# The varlock Vite plugin inlines every non-sensitive `ENV.*` read into dist/
+# (client and server) at build time, so these must carry their real values
+# here; changing one requires a rebuild. Declaring them as ARG lets any Docker
+# provider pass them into the build.
 ARG BETTER_AUTH_URL
 ARG GOOGLE_CLIENT_ID
-ARG GOOGLE_CLIENT_SECRET
 
-RUN bun run build
+# Sensitive values are never inlined; the server reads them at runtime from
+# `varlock run`. The build still validates `.env.schema`, so @required
+# @sensitive vars get throwaway placeholders instead of entering build args or
+# image layer metadata.
+RUN DATABASE_URL=postgres://build:build@localhost:5432/build \
+    BETTER_AUTH_SECRET=build-placeholder \
+    GOOGLE_CLIENT_SECRET=build-placeholder \
+    bun run build
 
 EXPOSE 3000
 

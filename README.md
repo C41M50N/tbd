@@ -89,16 +89,15 @@ Linting is configured in `.oxlintrc.json` and formatting is configured in `.oxfm
 
 ## Deployment
 
-Build and run the provider-neutral Docker image with the environment variables
-from `.env.schema`:
+Build and run the provider-neutral Docker image. Only non-sensitive variables
+from `.env.schema` are passed as build arguments (Varlock inlines them into
+`dist/` at build time); `@sensitive` variables are read only at runtime via
+`varlock run` and never enter Docker build args or image layer metadata:
 
 ```bash
 varlock run -- docker build \
-  --build-arg DATABASE_URL \
-  --build-arg BETTER_AUTH_SECRET \
   --build-arg BETTER_AUTH_URL \
   --build-arg GOOGLE_CLIENT_ID \
-  --build-arg GOOGLE_CLIENT_SECRET \
   -t tbd .
 docker run --env-file .env.local -p 3000:3000 tbd
 ```
@@ -107,7 +106,7 @@ The image runs the TanStack Start server with `srvx`, serves the built client
 assets, listens on the provider-supplied `PORT` (default `3000`), and includes
 an HTTP health check against `/api/health`, which confirms the database is
 reachable and returns `200` or `503` without connection details. Varlock validates required variables during both the
-image build and server startup. Run migrations before each release with
+image build (using throwaway placeholders for `@sensitive` vars) and server startup. Run migrations before each release with
 `bun run db:migrate` in the release environment.
 
 ### Recommended: Railway
