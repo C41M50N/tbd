@@ -14,7 +14,6 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
 
 import { Button } from '../components/Button';
 import { Header } from '../components/Header';
-import { getDocumentCues } from '../lib/document-cues';
 
 import appCss from '../styles.css?url';
 
@@ -23,31 +22,39 @@ interface MyRouterContext {
 }
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
-  head: () => {
-    const { title, favicon } = getDocumentCues();
-
-    return {
-      meta: [
-        {
-          charSet: 'utf-8',
-        },
-        {
-          name: 'viewport',
-          content: 'width=device-width, initial-scale=1',
-        },
-        {
-          title,
-        },
-      ],
-      links: [
-        {
-          rel: 'stylesheet',
-          href: appCss,
-        },
-        favicon,
-      ],
-    };
-  },
+  head: () => ({
+    meta: [
+      {
+        charSet: 'utf-8',
+      },
+      {
+        name: 'viewport',
+        content: 'width=device-width, initial-scale=1',
+      },
+      {
+        title: import.meta.env.DEV
+          ? 'TanStack Start Starter (DEV)'
+          : 'TanStack Start Starter',
+      },
+    ],
+    links: [
+      {
+        rel: 'stylesheet',
+        href: appCss,
+      },
+      import.meta.env.DEV
+        ? {
+            rel: 'icon',
+            type: 'image/svg+xml',
+            href: '/favicon-dev.svg',
+          }
+        : {
+            rel: 'icon',
+            type: 'image/x-icon',
+            href: '/favicon.ico',
+          },
+    ],
+  }),
   notFoundComponent: NotFound,
   errorComponent: RootError,
   shellComponent: RootDocument,
