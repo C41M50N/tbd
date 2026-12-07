@@ -28,9 +28,9 @@ import { defineRailway, github, postgres, preserve, project, service, volume } f
 //   development: only the Postgres database used by local dev (`bun run dev`).
 //   production:  the app service and its private Postgres database.
 //
-// Variables are managed: any service variable omitted here is deleted on apply.
-// Secrets are declared with preserve() so their values stay in Railway and out
-// of source control.
+// Each service's `env` block is its complete variable list: any variable
+// present in Railway that is omitted here is deleted on apply. Declare secrets
+// with preserve() so their values stay in Railway and out of source control.
 
 const REGION = 'us-east4-eqdc4a';
 const PRODUCTION_DOMAIN = 'app.example.com';
@@ -43,7 +43,6 @@ export default defineRailway((ctx) => {
     const dbVolume = volume('postgres-volume', { region: REGION, sizeMB: 5000 });
 
     return project('MyApp', {
-      variables: { managed: true },
       resources: [db, dbVolume],
     });
   }
@@ -73,7 +72,6 @@ export default defineRailway((ctx) => {
   });
 
   return project('MyApp', {
-    variables: { managed: true },
     resources: [app, db],
   });
 });
@@ -81,12 +79,48 @@ export default defineRailway((ctx) => {
 
 Every push to `main` builds `Dockerfile`, runs `bun run db:migrate` as the pre-deploy command, and switches traffic only after `/api/health` returns `200` (confirming the server is up and can reach Postgres).
 
-## 3. Plan before applying
+## 3. First-time provisioning
 
-Link the repository once, then review the plan for both environments before applying:
+Starting from a fresh starter with no Railway project yet:
+
+1. **Create the project and environments:** Create `MyApp` in Railway (via `railway init` or the dashboard) with `development` and `production` environments, then link the repository:
+
+   ```bash
+   railway link --project MyApp --environment development
+   ```
+
+2. **Provision the `development` database:** Plan and apply the `development` environment, then copy its public `DATABASE_URL` into your local `.env.local`:
+
+   ```bash
+   railway config plan --environment development
+   railway config apply --environment development
+   ```
+
+3. **Provision `production`:** For the very first apply, omit `domains` from the `app` service if you have not registered the custom domain on the service yet. Plan and apply `production`:
+
+   ```bash
+   railway config plan --environment production
+   railway config apply --environment production
+   ```
+
+4. **Set initial values for `preserve()` variables:** `preserve()` keeps existing values in Railway rather than provisioning credentials for you. Populate every preserved variable before your first real deploy:
+
+   ```bash
+   railway variable set --environment production --service MyApp \
+     BETTER_AUTH_SECRET=... \
+     GOOGLE_CLIENT_ID=... \
+     GOOGLE_CLIENT_SECRET=...
+   ```
+
+   Because `GOOGLE_CLIENT_ID` is non-sensitive and baked into the Docker image at build time, trigger a redeploy after setting it.
+
+5. **Attach your custom domain:** Register the domain on the `MyApp` service (see [Custom domains and networking](#6-custom-domains-and-networking)), then add `domains: [{ domain: PRODUCTION_DOMAIN, port: 3000 }]` to `.railway/railway.ts` and re-apply so later plans keep it.
+
+## 4. Ongoing infrastructure changes
+
+After initial provisioning, review the plan for both environments before applying any change:
 
 ```bash
-railway link --project MyApp --environment production
 railway config plan --environment production
 railway config plan --environment development   # should stay "up to date"
 railway config apply --environment production
@@ -94,10 +128,10 @@ railway config apply --environment production
 
 Always read the full plan before running `apply`:
 
-- Because `variables: { managed: true }` is set, **any resource or service variable missing from `.railway/railway.ts` will be deleted on apply**.
-- Keep the `development` branch planning as "up to date" unless you intentionally want to change the local development database.
+- Each service's `env` block is treated as its complete managed variable list — **any resource or service variable present in Railway but omitted from `.railway/railway.ts` will be deleted on apply**.
+- Keep `development` planning as "up to date" unless you intentionally want to change the local development database.
 
-## 4. Secrets, Varlock, and `Dockerfile`
+## 5. Secrets, Varlock, and `Dockerfile`
 
 Secrets live only in Railway. Declaring a variable with `preserve()` keeps whatever value is set in Railway without committing it to source control. Set or rotate a preserved variable with the CLI:
 
@@ -112,14 +146,14 @@ railway variable set --environment production --service MyApp BETTER_AUTH_SECRET
 3. **`Dockerfile`** — Varlock's Vite plugin inlines every **non-sensitive** `ENV.*` read into `dist/` (both client and server bundles) at build time, so those values are baked into the image and changing one requires a rebuild. Railway only passes a variable into the Docker build if the `Dockerfile` declares an `ARG` for it (such as `ARG BETTER_AUTH_URL` and `ARG GOOGLE_CLIENT_ID`). **Sensitive** variables (`@sensitive`) are never inlined and are read at runtime through `varlock run`. The build still validates `.env.schema`, so every `@required @sensitive` variable needs a throwaway placeholder in the `Dockerfile` `RUN ... bun run build` step instead of an `ARG`.
 4. **`.github/setup/action.yml`** — add a placeholder for every new `@required` variable so CI can load config (see [CI](../ci.md#placeholder-config)).
 
-## 5. Custom domains and networking
+## 6. Custom domains and networking
 
 Railway IaC does not manage everything automatically:
 
 - **Custom domains:** Register the domain on the service first (in the Railway dashboard or with `railway domain`), configure DNS, and then declare it in `domains` in `.railway/railway.ts` so subsequent applies preserve it instead of removing it.
 - **Public proxies and generated domains:** Production Postgres should stay on the private network only — do not add TCP proxies or generated `*.up.railway.app` domains to production databases. To run one-off admin scripts against production (such as an invite CLI), shell into the app container with `railway ssh --environment production --service MyApp`.
 
-## 6. Postgres major-version pins and upgrades
+## 7. Postgres major-version pins and upgrades
 
 The SDK's `postgres()` helper defaults to the SDK's current major version (for example, Postgres 18). If a database was originally created on an older major version (such as Postgres 17), pin its image explicitly:
 
