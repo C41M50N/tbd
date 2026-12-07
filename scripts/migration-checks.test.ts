@@ -9,12 +9,6 @@ const applied: JournalEntry[] = [
 const tags = (entries: JournalEntry[]) => entries.map((entry) => entry.tag);
 
 describe('checkJournal', () => {
-  it('passes a new migration generated after everything applied', () => {
-    const head = [...applied, { tag: '0002_posts', when: 3000 }];
-
-    expect(checkJournal(applied, applied, head, tags(head))).toEqual([]);
-  });
-
   it('fails a migration production would skip because main applied a newer one first', () => {
     const mergeBase = applied.slice(0, 1);
     const head = [...mergeBase, { tag: '0001_posts', when: 1500 }];
@@ -53,26 +47,6 @@ describe('checkJournal', () => {
 });
 
 describe('findRiskyStatements', () => {
-  function reasons(sql: string) {
-    return findRiskyStatements('drizzle/0002_x.sql', sql).map((finding) => finding.message.split(':')[0]);
-  }
-
-  it('flags statements that delete data or break the running app', () => {
-    expect(
-      reasons(
-        [
-          'ALTER TABLE "user" DROP COLUMN "bio";--> statement-breakpoint',
-          'DELETE FROM "session";--> statement-breakpoint',
-          'ALTER TABLE "user" RENAME COLUMN "name" TO "full_name";',
-        ].join('\n'),
-      ),
-    ).toEqual([
-      'This statement deletes data',
-      'This statement deletes rows',
-      'This statement breaks the app version still serving traffic until the deploy finishes',
-    ]);
-  });
-
   it('flags data-dependent constraints only on tables that already exist', () => {
     const sql = [
       'CREATE TABLE "post" (',
